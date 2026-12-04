@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0d0d12">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<title>Verborgen Spotify</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; background: #0d0d12; color: #f2f2f5;
+    font-family: system-ui, -apple-system, Roboto, sans-serif; overflow: hidden; }
+  main { height: 100%; display: flex; flex-direction: column; align-items: center;
+    justify-content: center; gap: 28px; padding: 24px; text-align: center; }
+  .hidden { display: none !important; }
+  button { font: inherit; border: 0; border-radius: 999px; padding: 14px 28px;
+    background: #1db954; color: #04130a; font-weight: 600; }
+  button.ghost { background: #23232d; color: #f2f2f5; }
+  #video { width: min(92vw, 420px); aspect-ratio: 1; object-fit: cover; border-radius: 24px; background: #000; }
+  .hint { opacity: .65; font-size: 15px; max-width: 320px; }
+  .orb { width: 140px; height: 140px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #3a3a6a, #15152b 70%);
+    box-shadow: 0 0 60px #4b4bff44; animation: pulse 2.4s ease-in-out infinite; }
+  .orb.paused { animation: none; opacity: .5; }
+  @keyframes pulse { 50% { transform: scale(1.08); box-shadow: 0 0 90px #4b4bff66; } }
+  .slider { position: relative; width: min(86vw, 340px); height: 60px; border-radius: 999px;
+    background: #1c1c26; overflow: hidden; touch-action: none; user-select: none; }
+  .slider .label { position: absolute; inset: 0; display: flex; align-items: center;
+    justify-content: center; opacity: .55; font-size: 15px; pointer-events: none; padding-left: 44px; }
+  .knob { position: absolute; top: 4px; left: 4px; width: 52px; height: 52px; border-radius: 50%;
+    background: #1db954; display: flex; align-items: center; justify-content: center;
+    color: #04130a; font-size: 24px; font-weight: 700; touch-action: none; }
+  .info { display: flex; flex-direction: column; gap: 6px; animation: fade .4s ease; }
+  .info .title { font-size: 26px; font-weight: 700; }
+  .info .artist { font-size: 19px; opacity: .85; }
+  .info .year { font-size: 40px; font-weight: 800; color: #1db954; margin-top: 8px; }
+  @keyframes fade { from { opacity: 0; transform: translateY(8px); } }
+  .row { display: flex; gap: 12px; }
+  #msg { min-height: 20px; font-size: 14px; color: #ffb4b4; max-width: 320px; }
+</style>
+</head>
+<body>
+<main>
+  <!-- Inloggen -->
+  <section id="login" class="hidden">
+    <h2>Verborgen Spotify</h2>
+    <p class="hint">Log eenmalig in bij Spotify (Premium) om nummers te kunnen starten.</p>
+    <button id="btnLogin">Inloggen bij Spotify</button>
+  </section>
+
+  <!-- Scannen -->
+  <section id="scan" class="hidden">
+    <video id="video" playsinline muted></video>
+    <p class="hint">Richt de camera op de QR-code.</p>
+  </section>
+
+  <!-- Spelen -->
+  <section id="play" class="hidden">
+    <div class="orb" id="orb"></div>
+    <div id="infoBox"></div>
+    <div class="slider" id="slider">
+      <div class="label">Veeg naar rechts voor info</div>
+      <div class="knob" id="knob">›</div>
+    </div>
+    <div class="row">
+      <button class="ghost" id="btnToggle">Pauze</button>
+      <button id="btnNext">Volgende scan</button>
+    </div>
+  </section>
+
+  <div id="msg"></div>
+</main>
+<script src="app.js"></script>
+</body>
+</html>
