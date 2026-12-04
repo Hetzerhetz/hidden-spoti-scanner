@@ -1,4 +1,4 @@
-const CACHE = 'verborgen-v2';
+const CACHE = 'verborgen-v3';
 const FILES = ['./', 'index.html', 'app.js', 'manifest.json', 'icon.svg'];
 
 self.addEventListener('install', (e) => {

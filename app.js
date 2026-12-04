@@ -7,7 +7,7 @@ const API = 'https://api.spotify.com/v1';
 
 const $ = (id) => document.getElementById(id);
 const show = (name) => {
-  for (const s of ['login', 'scan', 'play']) $(s).classList.toggle('hidden', s !== name);
+  for (const s of ['login', 'scan', 'play', 'pick']) $(s).classList.toggle('hidden', s !== name);
 };
 const msg = (t = '') => { $('msg').textContent = t; };
 
@@ -78,23 +78,58 @@ function parseTrackId(text) {
   return m ? m[1] : null;
 }
 
-async function findPhone() {
+/* Apparaat waarop dit scherm draait -> bijpassend Spotify-apparaat */
+function deviceKind() {
+  const ua = navigator.userAgent;
+  if (/iPad/.test(ua) || (/Android/.test(ua) && !/Mobile/.test(ua))) return 'Tablet';
+  if (/Android|iPhone|iPod/.test(ua)) return 'Smartphone';
+  return 'Computer';
+}
+const KIND_NL = { Smartphone: 'telefoon', Tablet: 'tablet', Computer: 'computer' };
+
+function chooseDevice(devices) {
+  return new Promise((resolve) => {
+    const list = $('pickList');
+    list.innerHTML = '';
+    for (const d of devices) {
+      const b = document.createElement('button');
+      b.className = 'ghost';
+      b.textContent = d.name + ' (' + (KIND_NL[d.type] || d.type) + ')';
+      b.addEventListener('click', () => resolve(d));
+      list.append(b);
+    }
+    show('pick');
+  });
+}
+
+async function listDevices() {
   const r = await api('/me/player/devices');
-  const devices = r.ok ? ((await r.json()).devices || []) : [];
-  // Alleen de telefoon (of anders een tablet): nooit per ongeluk op de desktop spelen
-  return devices.find((d) => d.type === 'Smartphone')
-      || devices.find((d) => d.type === 'Tablet')
-      || null;
+  return r.ok ? ((await r.json()).devices || []) : [];
+}
+
+async function findDevice() {
+  const devices = await listDevices();
+  const stored = localStorage.getItem('device_id');
+  const remembered = devices.find((d) => d.id === stored);
+  if (remembered) return remembered;                        // eerder gekozen apparaat
+  const kind = deviceKind();
+  const matches = devices.filter((d) => d.type === kind);   // zelfde soort als dit apparaat
+  if (matches.length === 0) {
+    throw new Error('Geen ' + KIND_NL[kind] + ' gevonden in Spotify. Open de Spotify-app op dit apparaat en probeer opnieuw.');
+  }
+  const dev = matches.length === 1 ? matches[0] : await chooseDevice(matches);
+  localStorage.setItem('device_id', dev.id);
+  return dev;
 }
 
 async function playTrack(id) {
-  const phone = await findPhone();
-  if (!phone) throw new Error('Geen telefoon gevonden. Open de Spotify-app op je telefoon en probeer opnieuw.');
+  const dev = await findDevice();
+  show('play');
   const body = JSON.stringify({ uris: ['spotify:track:' + id] });
-  const r = await api('/me/player/play?device_id=' + phone.id, { method: 'PUT', body });
+  const r = await api('/me/player/play?device_id=' + dev.id, { method: 'PUT', body });
   if (r.status === 403) throw new Error('Spotify Premium is nodig om af te spelen.');
   if (!r.ok && r.status !== 204) throw new Error('Afspelen mislukt (' + r.status + ')');
-  playerDevice = phone.id;
+  playerDevice = dev.id;
 }
 
 async function fetchInfo(id) {
@@ -214,6 +249,15 @@ $('btnToggle').addEventListener('click', async () => {
   } catch (e) { msg(e.message); }
 });
 $('btnNext').addEventListener('click', startScan);
+$('btnDevice').addEventListener('click', async () => {
+  try {
+    const devices = await listDevices();
+    if (!devices.length) { msg('Geen Spotify-apparaten gevonden. Open Spotify op het apparaat.'); return; }
+    const dev = await chooseDevice(devices);
+    localStorage.setItem('device_id', dev.id);
+    show('play'); msg('Onthouden: ' + dev.name);
+  } catch (e) { show('play'); msg(e.message); }
+});
 $('btnLogin').addEventListener('click', login);
 
 /* ---------- Start ---------- */

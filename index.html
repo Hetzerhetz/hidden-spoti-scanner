@@ -63,6 +63,8 @@
     text-shadow: 0 0 10px var(--lime), 0 0 28px #7dff3a88; }
   @keyframes fade { from { opacity: 0; transform: translateY(8px); } }
   .row { display: flex; gap: 12px; }
+  .col { display: flex; flex-direction: column; gap: 12px; align-items: center; }
+  button.small { padding: 8px 18px; font-size: 13px; }
   #msg { min-height: 20px; font-size: 14px; color: #ff9fb0; max-width: 320px; }
 </style>
 </head>
@@ -93,6 +95,14 @@
       <button class="ghost" id="btnToggle">Pauze</button>
       <button id="btnNext">Volgende scan</button>
     </div>
+    <button class="ghost small" id="btnDevice">Apparaat kiezen</button>
+  </section>
+
+  <!-- Apparaat kiezen -->
+  <section id="pick" class="hidden">
+    <h2>Welk apparaat?</h2>
+    <p class="hint">Kies waarop de muziek moet spelen. Dit wordt onthouden op dit apparaat.</p>
+    <div id="pickList" class="col"></div>
   </section>
 
   <div id="msg"></div>
