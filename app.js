@@ -72,23 +72,29 @@ async function api(path, opts = {}) {
 
 /* ---------- Spotify-acties ---------- */
 function parseTrackId(text) {
-  const m = text.match(/open\.spotify\.com\/(?:intl-[a-z]+\/)?track\/([A-Za-z0-9]{22})/)
+  // Werkt ook met ?si=... of andere parameters achter de link
+  const m = text.match(/spotify\.com\/(?:intl-[a-z]+\/)?(?:embed\/)?track\/([A-Za-z0-9]{22})/)
          || text.match(/spotify:track:([A-Za-z0-9]{22})/);
   return m ? m[1] : null;
 }
 
+async function findPhone() {
+  const r = await api('/me/player/devices');
+  const devices = r.ok ? ((await r.json()).devices || []) : [];
+  // Alleen de telefoon (of anders een tablet): nooit per ongeluk op de desktop spelen
+  return devices.find((d) => d.type === 'Smartphone')
+      || devices.find((d) => d.type === 'Tablet')
+      || null;
+}
+
 async function playTrack(id) {
+  const phone = await findPhone();
+  if (!phone) throw new Error('Geen telefoon gevonden. Open de Spotify-app op je telefoon en probeer opnieuw.');
   const body = JSON.stringify({ uris: ['spotify:track:' + id] });
-  let r = await api('/me/player/play', { method: 'PUT', body });
-  if (r.status === 404) {
-    // Geen actief apparaat: pak het eerste beschikbare apparaat (de telefoon)
-    const d = await (await api('/me/player/devices')).json();
-    const dev = (d.devices || [])[0];
-    if (!dev) throw new Error('Open de Spotify-app één keer op je telefoon en probeer opnieuw.');
-    r = await api('/me/player/play?device_id=' + dev.id, { method: 'PUT', body });
-  }
+  const r = await api('/me/player/play?device_id=' + phone.id, { method: 'PUT', body });
   if (r.status === 403) throw new Error('Spotify Premium is nodig om af te spelen.');
   if (!r.ok && r.status !== 204) throw new Error('Afspelen mislukt (' + r.status + ')');
+  playerDevice = phone.id;
 }
 
 async function fetchInfo(id) {
@@ -139,7 +145,7 @@ function stopScan() {
 }
 
 /* ---------- Afspeelscherm ---------- */
-let current = null, playing = true;
+let current = null, playing = true, playerDevice = null;
 
 async function onTrack(id) {
   show('play'); resetSlider(); playing = true;
@@ -199,7 +205,7 @@ function resetSlider() {
 
 $('btnToggle').addEventListener('click', async () => {
   try {
-    const r = await api(playing ? '/me/player/pause' : '/me/player/play', { method: 'PUT' });
+    const r = await api((playing ? '/me/player/pause' : '/me/player/play') + (playerDevice ? '?device_id=' + playerDevice : ''), { method: 'PUT' });
     if (r.ok || r.status === 204) {
       playing = !playing;
       $('btnToggle').textContent = playing ? 'Pauze' : 'Hervat';
