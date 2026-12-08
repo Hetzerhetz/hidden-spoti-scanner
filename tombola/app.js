@@ -127,8 +127,14 @@ function updateStartButton() {
   const p = pool();
   const played = load('tombola_played', []).filter((id) => p.has(id)).length;
   const left = p.size - played;
-  $('btnStart').textContent = p.size ? `Start de tombola (${left} van ${p.size} nummers)` : 'Kies minstens één playlist';
-  $('btnStart').disabled = !p.size;
+  const label = played ? 'Volgend nummer' : 'Start de tombola';
+  $('btnStart').textContent = !p.size ? 'Kies minstens één playlist'
+    : left ? `${label} (nog ${left} van ${p.size})` : 'Alle nummers zijn geweest';
+  $('btnStart').disabled = !p.size || !left;
+  $('btnResume').classList.toggle('hidden', !current);
+  resetArmed = false;
+  $('btnReset').textContent = 'Opnieuw beginnen';
+  $('btnReset').classList.toggle('hidden', !load('tombola_played', []).length);
 }
 
 function openIssue(title) {
@@ -184,7 +190,8 @@ async function findDevice() {
 }
 
 /* ---------- Tombola ---------- */
-let current = null, playing = true, playerDevice = null;
+let current = load('tombola_current', null), playing = true, playerDevice = null, resetArmed = false;
+const saveCurrent = () => save('tombola_current', current);
 
 function drawTrack() {
   const p = pool();
@@ -204,11 +211,12 @@ async function nextTrack() {
   const d = drawTrack();
   if (!d) {
     $('counter').textContent = 'Alle nummers zijn geweest!';
-    current = null;
+    current = null; saveCurrent();
     if (confirmReset()) return nextTrack();
     return;
   }
-  current = { title: d.track.t, artist: d.track.a, year: '' };
+  current = { id: d.track.id, title: d.track.t, artist: d.track.a, year: '', counter: `Nog ${d.left} van ${d.total} nummers` };
+  saveCurrent();
   $('counter').textContent = `Nog ${d.left} van ${d.total} nummers`;
   playing = true; $('orb').classList.remove('paused'); $('btnToggle').textContent = 'Pauze';
   const id = d.track.id;
@@ -227,7 +235,7 @@ async function nextTrack() {
   api('/tracks/' + id).then(async (r) => {
     if (!r.ok || !current) return;
     const t = await r.json();
-    if (current.title === d.track.t) current.year = (t.album?.release_date || '').slice(0, 4);
+    if (current.id === d.track.id) { current.year = (t.album?.release_date || '').slice(0, 4); saveCurrent(); }
   }).catch(() => {});
 }
 
@@ -237,7 +245,7 @@ function confirmReset() {
   box.innerHTML = '';
   const b = document.createElement('button');
   b.textContent = 'Opnieuw beginnen';
-  b.addEventListener('click', () => { save('tombola_played', []); nextTrack(); });
+  b.addEventListener('click', () => { resetGame(); nextTrack(); });
   box.append(b);
   $('slider').classList.add('hidden');
   return false;
@@ -302,6 +310,26 @@ $('btnToggle').addEventListener('click', async () => {
 });
 $('btnNext').addEventListener('click', nextTrack);
 $('btnStart').addEventListener('click', nextTrack);
+// Terug naar het lopende nummer zonder een nieuw nummer te trekken
+$('btnResume').addEventListener('click', () => {
+  msg(); show('play'); resetSlider(); $('infoBox').innerHTML = '';
+  $('counter').textContent = current?.counter || '';
+  $('orb').classList.toggle('paused', !playing);
+  $('btnToggle').textContent = playing ? 'Pauze' : 'Hervat';
+});
+function resetGame() {
+  save('tombola_played', []); current = null; saveCurrent();
+}
+// Opnieuw beginnen: eerste tik vraagt bevestiging, tweede tik reset
+$('btnReset').addEventListener('click', () => {
+  if (!resetArmed) {
+    resetArmed = true;
+    $('btnReset').textContent = 'Zeker weten? Tik nog een keer';
+    setTimeout(() => { if (resetArmed) updateStartButton(); }, 4000);
+    return;
+  }
+  resetGame(); updateStartButton(); msg('Alle nummers doen weer mee.');
+});
 $('btnBack').addEventListener('click', () => { msg(); updateStartButton(); show('setup'); });
 $('btnDevice').addEventListener('click', async () => {
   try {
