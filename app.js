@@ -40,13 +40,17 @@ async function tokenRequest(params) {
 }
 
 async function handleRedirect() {
-  const code = new URLSearchParams(location.search).get('code');
-  if (!code) return;
+  const params = new URLSearchParams(location.search);
+  const code = params.get('code');
+  if (!code) return false;
   history.replaceState({}, '', REDIRECT_URI);
   await tokenRequest({
     grant_type: 'authorization_code', code, redirect_uri: REDIRECT_URI,
     code_verifier: localStorage.getItem('pkce_verifier') || '',
   });
+  // Inloggen gestart vanuit de tombola: daarheen terug
+  if (params.get('state') === 'tombola') { location.replace(REDIRECT_URI + 'tombola/'); return true; }
+  return false;
 }
 
 async function getToken() {
@@ -263,6 +267,6 @@ $('btnLogin').addEventListener('click', login);
 /* ---------- Start ---------- */
 (async function init() {
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
-  try { await handleRedirect(); } catch (e) { msg(e.message); }
+  try { if (await handleRedirect()) return; } catch (e) { msg(e.message); }
   if (await getToken()) startScan(); else show('login');
 })();
