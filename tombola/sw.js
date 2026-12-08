@@ -1,4 +1,4 @@
-const CACHE = 'tombola-v1';
+const CACHE = 'tombola-v2';
 const FILES = ['./', 'index.html', 'app.js', 'manifest.json', 'icon.svg', 'data.json'];
 
 self.addEventListener('install', (e) => {
