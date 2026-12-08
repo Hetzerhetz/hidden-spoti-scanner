@@ -68,9 +68,18 @@ let old = { playlists: [] };
 try { old = JSON.parse(await readFile(DATA, 'utf8')); } catch { /* eerste keer */ }
 
 const playlists = [];
-for (const id of ids) {
+for (const id of [...ids]) {
   try {
     const p = await fetchPlaylist(id);
+    if (!p.tracks.length) {
+      // Bijv. "Jouw Top Songs", Daily Mix of een privé-playlist: Spotify toont de nummers niet
+      const prev = old.playlists.find((x) => x.id === id);
+      if (prev) { playlists.push(prev); summary.push(`- ⚠️ ${prev.name}: nu geen nummers zichtbaar, oude lijst behouden`); continue; }
+      ids = ids.filter((x) => x !== id);
+      summary.push(`- ❌ **${p.name}**: Spotify laat de nummers van deze playlist niet zien (persoonlijke Spotify-mix of privé-playlist). ` +
+        'Oplossing: open hem in Spotify, kies ⋯ → *Toevoegen aan playlist* → *Nieuwe playlist*, zet die op openbaar en stuur die link in.');
+      continue;
+    }
     playlists.push(p);
     summary.push(`- ✅ **${p.name}**: ${p.tracks.length} nummers`);
   } catch (err) {
