@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#07070d">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<title>Verborgen Tombola</title>
+<style>
+  :root { --cyan: #00f0ff; --pink: #ff2bd6; --lime: #7dff3a; --bg: #07070d; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: #f2f2f5;
+    font-family: system-ui, -apple-system, Roboto, sans-serif; }
+  /* Neonstrepen op de achtergrond */
+  body::before { content: ""; position: fixed; inset: -40%; z-index: 0; pointer-events: none;
+    background:
+      repeating-linear-gradient(115deg, transparent 0 46px, #00f0ff22 46px 48px, transparent 48px 120px),
+      repeating-linear-gradient(115deg, transparent 0 86px, #ff2bd622 86px 89px, transparent 89px 190px);
+    animation: drift 24s linear infinite; }
+  body::after { content: ""; position: fixed; inset: 0; z-index: 0; pointer-events: none;
+    background: radial-gradient(ellipse at 50% 0%, #ff2bd633, transparent 55%),
+                radial-gradient(ellipse at 50% 100%, #00f0ff33, transparent 55%); }
+  @keyframes drift { to { transform: translateX(190px); } }
+  main { position: relative; z-index: 1; min-height: 100%; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 28px; padding: 24px; text-align: center; }
+  .hidden { display: none !important; }
+  h2 { margin: 0 0 8px; font-size: 30px; letter-spacing: .5px; color: #fff;
+    text-shadow: 0 0 8px var(--cyan), 0 0 22px var(--cyan), 0 0 40px var(--pink); }
+  button { font: inherit; border: 2px solid var(--cyan); border-radius: 999px; padding: 13px 26px;
+    background: #00f0ff14; color: #eaffff; font-weight: 700; letter-spacing: .3px;
+    box-shadow: 0 0 14px #00f0ff88, inset 0 0 12px #00f0ff44; }
+  button:active { transform: scale(.97); }
+  button.ghost { border-color: var(--pink); background: #ff2bd614; color: #ffeafb;
+    box-shadow: 0 0 14px #ff2bd688, inset 0 0 12px #ff2bd644; }
+  #video { width: min(92vw, 420px); aspect-ratio: 1; object-fit: cover; border-radius: 24px; background: #000;
+    border: 2px solid var(--cyan); box-shadow: 0 0 18px var(--cyan), 0 0 50px #ff2bd666; }
+  .hint { opacity: .75; font-size: 15px; max-width: 320px; }
+  .orb { width: 150px; height: 150px; border-radius: 50%; position: relative;
+    background: radial-gradient(circle at 35% 30%, #2b1a55, #0a0a1c 70%);
+    border: 3px solid var(--pink);
+    box-shadow: 0 0 18px var(--pink), 0 0 60px #ff2bd699, inset 0 0 30px #00f0ff66;
+    animation: pulse 2.2s ease-in-out infinite; }
+  .orb::after { content: ""; position: absolute; inset: 16px; border-radius: 50%;
+    border: 2px solid var(--cyan); box-shadow: 0 0 14px var(--cyan), inset 0 0 14px #00f0ff88; }
+  .orb.paused { animation: none; opacity: .45; }
+  @keyframes pulse { 50% { transform: scale(1.08); filter: hue-rotate(40deg) brightness(1.2); } }
+  .slider { position: relative; width: min(86vw, 340px); height: 60px; border-radius: 999px;
+    background: #0d0d1f; overflow: hidden; touch-action: none; user-select: none;
+    border: 2px solid var(--cyan); box-shadow: 0 0 16px #00f0ff88, inset 0 0 14px #00f0ff33; }
+  .slider .label { position: absolute; inset: 0; display: flex; align-items: center;
+    justify-content: center; font-size: 15px; pointer-events: none; padding-left: 44px;
+    color: #bffaff; text-shadow: 0 0 8px var(--cyan); }
+  .knob { position: absolute; top: 4px; left: 4px; width: 48px; height: 48px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--cyan), var(--pink));
+    display: flex; align-items: center; justify-content: center;
+    color: #07070d; font-size: 26px; font-weight: 800; touch-action: none;
+    box-shadow: 0 0 16px var(--pink), 0 0 30px #00f0ff88; }
+  .info { display: flex; flex-direction: column; gap: 6px; animation: fade .4s ease; }
+  .info .title { font-size: 26px; font-weight: 800; color: #fff; text-shadow: 0 0 10px var(--cyan); }
+  .info .artist { font-size: 19px; color: #ffd6f8; text-shadow: 0 0 10px var(--pink); }
+  .info .year { font-size: 44px; font-weight: 900; margin-top: 8px; color: var(--lime);
+    text-shadow: 0 0 10px var(--lime), 0 0 28px #7dff3a88; }
+  @keyframes fade { from { opacity: 0; transform: translateY(8px); } }
+  .row { display: flex; gap: 12px; }
+  .col { display: flex; flex-direction: column; gap: 12px; align-items: center; }
+  button.small { padding: 8px 18px; font-size: 13px; }
+  #msg { min-height: 20px; font-size: 14px; color: #ff9fb0; max-width: 320px; }
+  /* Tombola: playlists kiezen */
+  #setup { width: min(94vw, 460px); display: flex; flex-direction: column; gap: 14px; align-items: stretch; }
+  #setup h2 { text-align: center; }
+  .pl { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 16px; text-align: left;
+    background: #0d0d1fcc; border: 2px solid #00f0ff44; cursor: pointer; }
+  .pl.on { border-color: var(--cyan); box-shadow: 0 0 12px #00f0ff77; }
+  .pl img, .pl .noimg { width: 48px; height: 48px; border-radius: 10px; object-fit: cover; background: #1b1b33; flex: none; }
+  .pl .txt { flex: 1; min-width: 0; }
+  .pl .name { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pl .count { font-size: 13px; opacity: .7; }
+  .pl input { width: 24px; height: 24px; accent-color: var(--pink); flex: none; }
+  .add { display: flex; gap: 8px; }
+  .add input { flex: 1; min-width: 0; font: inherit; padding: 12px 14px; border-radius: 14px; color: #fff;
+    background: #0d0d1f; border: 2px solid var(--pink); box-shadow: inset 0 0 10px #ff2bd633; }
+  details { font-size: 14px; opacity: .85; text-align: left; }
+  summary { cursor: pointer; color: #ffd6f8; }
+  .counter { font-size: 14px; color: #bffaff; text-shadow: 0 0 8px var(--cyan); }
+</style>
+</head>
+<body>
+<main>
+  <!-- Inloggen -->
+  <section id="login" class="hidden">
+    <h2>Verborgen Tombola</h2>
+    <p class="hint">Log eenmalig in bij Spotify (Premium) zodat de tombola nummers kan starten.</p>
+    <button id="btnLogin">Inloggen bij Spotify</button>
+  </section>
+
+  <!-- Playlists kiezen -->
+  <section id="setup" class="hidden">
+    <h2>Verborgen Tombola</h2>
+    <p class="hint" style="align-self:center">Vink de playlists aan die meedoen.</p>
+    <div id="plList" class="col" style="align-items:stretch"></div>
+    <button id="btnStart">Start de tombola</button>
+    <details>
+      <summary>Playlist toevoegen of verwijderen</summary>
+      <p>Plak de deellink van een Spotify-playlist (Delen &rarr; Link kopi&euml;ren). Je gaat dan naar GitHub; tik daar op <b>Create</b>. Na ongeveer twee minuten staat de playlist hier.</p>
+      <div class="add">
+        <input id="addLink" placeholder="https://open.spotify.com/playlist/..." inputmode="url" autocomplete="off">
+        <button class="ghost small" id="btnAdd">Toevoegen</button>
+      </div>
+      <p>Verwijderen: plak de link en tik op <a href="#" id="btnRemove" style="color:#ffd6f8">verwijderen</a>.</p>
+      <p id="updated"></p>
+    </details>
+  </section>
+
+  <!-- Spelen -->
+  <section id="play" class="hidden col" style="gap:24px">
+    <div class="counter" id="counter"></div>
+    <div class="orb" id="orb"></div>
+    <div id="infoBox"></div>
+    <div class="slider" id="slider">
+      <div class="label">Veeg naar rechts voor info</div>
+      <div class="knob" id="knob">&rsaquo;</div>
+    </div>
+    <div class="row">
+      <button class="ghost" id="btnToggle">Pauze</button>
+      <button id="btnNext">Volgende nummer</button>
+    </div>
+    <div class="row">
+      <button class="ghost small" id="btnBack">Playlists</button>
+      <button class="ghost small" id="btnDevice">Apparaat kiezen</button>
+    </div>
+  </section>
+
+  <!-- Apparaat kiezen -->
+  <section id="pick" class="hidden">
+    <h2>Welk apparaat?</h2>
+    <p class="hint">Kies waarop de muziek moet spelen. Dit wordt onthouden op dit apparaat.</p>
+    <div id="pickList" class="col"></div>
+  </section>
+
+  <div id="msg"></div>
+</main>
+<script src="app.js"></script>
+</body>
+</html>
