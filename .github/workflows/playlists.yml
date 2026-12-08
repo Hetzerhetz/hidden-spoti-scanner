@@ -19,11 +19,11 @@ concurrency:
 
 jobs:
   update:
-    # Issues alleen van de eigenaar, en alleen met "playlist" in de titel
+    # Issues alleen van de eigenaar, met een Spotify-link of "playlist" in titel/tekst
     if: >-
       github.event_name != 'issues' ||
       (github.event.issue.user.login == github.repository_owner &&
-       contains(github.event.issue.title, 'laylist'))
+       (contains(github.event.issue.body, 'spotify') || contains(github.event.issue.title, 'laylist')))
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
